@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme.dart';
 import '../store.dart';
+import '../services.dart';
 import '../ui.dart';
 
 // ============================================================ archive
@@ -56,6 +58,50 @@ class ArchiveScreen extends StatelessWidget {
 class ManageTripScreen extends StatelessWidget {
   final String tripId;
   const ManageTripScreen({super.key, required this.tripId});
+
+  void _edit(BuildContext context, AppState s, Trip t) {
+    final title = TextEditingController(text: t.title);
+    final city = TextEditingController(text: t.city);
+    final country = TextEditingController(text: t.country);
+    final budget = TextEditingController(text: t.budget.toStringAsFixed(0));
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('تعديل الرحلة', style: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w800)),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: title, decoration: const InputDecoration(labelText: 'اسم الرحلة')),
+        const SizedBox(height: 10),
+        TextField(controller: city, decoration: const InputDecoration(labelText: 'المدينة')),
+        const SizedBox(height: 10),
+        TextField(controller: country, decoration: const InputDecoration(labelText: 'الدولة')),
+        const SizedBox(height: 10),
+        TextField(controller: budget, keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'الميزانية (ر.س)')),
+      ])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+        TextButton(onPressed: () {
+          s.updateTrip(t, title: title.text, city: city.text, country: country.text,
+            budget: double.tryParse(budget.text));
+          Navigator.pop(ctx);
+        }, child: const Text('حفظ')),
+      ]));
+  }
+
+  void _share(BuildContext context, AppState s, Trip t) {
+    final text = s.sharePayload(t);
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('مشاركة الرحلة', style: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w800)),
+      content: SizedBox(width: 360, child: SingleChildScrollView(
+        child: SelectableText(text, style: const TextStyle(fontFamily: 'Cairo', fontSize: 12.5, height: 1.7)))),
+      actions: [
+        TextButton(onPressed: () {
+          Clipboard.setData(ClipboardData(text: text));
+          Navigator.pop(ctx);
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم النسخ')));
+        }, child: const Text('نسخ')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
+      ]));
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = TM.of(context);
@@ -78,11 +124,19 @@ class ManageTripScreen extends StatelessWidget {
         const SizedBox(height: 18),
         SecTitle('خيارات'),
         TmCard(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), child: Column(children: [
-          ListRow(icon: Icons.edit_rounded, title: 'تعديل بيانات الرحلة', meta: 'الاسم، التواريخ، الميزانية', chevron: true),
+          ListRow(icon: Icons.edit_rounded, title: 'تعديل بيانات الرحلة', meta: 'الاسم، المدينة، الميزانية',
+            chevron: true, onTap: () => _edit(context, s, t)),
           const Divider1(),
-          ListRow(icon: Icons.share_rounded, title: 'مشاركة الرحلة', meta: 'رابط للعائلة أو الزملاء', chevron: true),
+          ListRow(icon: Icons.share_rounded, title: 'مشاركة الرحلة', meta: 'نص جاهز للنسخ أو الإرسال',
+            chevron: true, onTap: () => _share(context, s, t)),
           const Divider1(),
-          ListRow(icon: Icons.copy_all_rounded, title: 'نسخ الرحلة', meta: 'نفس المهام والحجوزات', chevron: true),
+          ListRow(icon: Icons.copy_all_rounded, title: 'نسخ الرحلة', meta: 'نفس المهام كرحلة جديدة',
+            chevron: true, onTap: () {
+              final copy = s.duplicateTrip(t);
+              Navigator.of(context).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('أُنشئت «${copy.title}»')));
+            }),
           const Divider1(),
           ListRow(icon: Icons.inventory_2_outlined, title: 'أرشفة الرحلة', meta: 'تختفي من الرئيسية', chevron: true,
             onTap: () { s.setArchived(t, true); Navigator.of(context).maybePop(); }),
@@ -100,41 +154,69 @@ class ManageTripScreen extends StatelessWidget {
 // ============================================================ lists
 class ListsScreen extends StatelessWidget {
   const ListsScreen({super.key});
+
+  void _newList(BuildContext context, AppState s) {
+    final c = TextEditingController();
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('قائمة جديدة', style: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w800)),
+      content: TextField(controller: c, autofocus: true,
+        decoration: const InputDecoration(hintText: 'اسم القائمة')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+        TextButton(onPressed: () { s.addList(c.text); Navigator.pop(ctx); }, child: const Text('إضافة')),
+      ]));
+  }
+
+  void _edit(BuildContext context, AppState s, String name) {
+    final c = TextEditingController(text: name);
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: Text(name, style: const TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w800)),
+      content: TextField(controller: c, autofocus: true,
+        decoration: const InputDecoration(hintText: 'الاسم الجديد')),
+      actions: [
+        TextButton(onPressed: () { s.deleteList(name); Navigator.pop(ctx); },
+          child: const Text('حذف', style: TextStyle(color: Color(0xFFD64545)))),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+        TextButton(onPressed: () { s.renameList(name, c.text); Navigator.pop(ctx); }, child: const Text('حفظ')),
+      ]));
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = TM.of(context);
     final s = Scope.of(context);
-    final t = s.activeTrip;
-    final tasks = s.tasksOf(t.id);
-    final groups = <String, List<Task>>{};
-    for (final task in tasks) {
-      groups.putIfAbsent(task.list, () => []).add(task);
-    }
     final icons = {'سفر': Icons.luggage_rounded, 'وثائق': Icons.badge_rounded,
       'حجوزات': Icons.confirmation_number_rounded, 'ميزانية': Icons.account_balance_wallet_rounded};
     return Scaffold(backgroundColor: p.bg, body: Column(children: [
-      const BackBar('قوائم وفئات', action: 'قائمة'),
+      BackBar('قوائم وفئات', action: 'قائمة جديدة', onAction: () => _newList(context, s)),
       Expanded(child: PagePad(children: [
-        for (final e in groups.entries) ...[
-          TmCard(child: Column(children: [
-            Row(children: [
-              RoundIcon(icons[e.key] ?? Icons.list_alt_rounded),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(e.key, style: TextStyle(fontFamily: 'Tajawal', fontSize: 15, fontWeight: FontWeight.w800, color: p.ink)),
-                Text('${ar(e.value.where((x) => x.done).length)} من ${ar(e.value.length)} مكتملة',
-                  style: TextStyle(fontFamily: 'Cairo', fontSize: 11.5, color: p.muted)),
-              ])),
-              Text('${ar(((e.value.where((x) => x.done).length / e.value.length) * 100).round())}٪',
-                style: TextStyle(fontFamily: 'Tajawal', fontSize: 14, fontWeight: FontWeight.w800, color: p.primary)),
-            ]),
-            const SizedBox(height: 12),
-            Progress(e.value.where((x) => x.done).length / e.value.length),
-          ])),
+        for (final name in s.lists) ...[
+          GestureDetector(
+            onLongPress: () => _edit(context, s, name),
+            child: TmCard(child: Column(children: [
+              Row(children: [
+                RoundIcon(icons[name] ?? Icons.list_alt_rounded),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name, style: TextStyle(fontFamily: 'Tajawal', fontSize: 15, fontWeight: FontWeight.w800, color: p.ink)),
+                  Text('${ar(s.tasks.where((x) => x.list == name && x.done).length)} من ${ar(s.tasks.where((x) => x.list == name).length)} مكتملة',
+                    style: TextStyle(fontFamily: 'Cairo', fontSize: 11.5, color: p.muted)),
+                ])),
+                Text('${ar(((s.tasks.where((x) => x.list == name && x.done).length / (s.tasks.where((x) => x.list == name).length == 0 ? 1 : s.tasks.where((x) => x.list == name).length)) * 100).round())}٪',
+                  style: TextStyle(fontFamily: 'Tajawal', fontSize: 14, fontWeight: FontWeight.w800, color: p.primary)),
+              ]),
+              const SizedBox(height: 12),
+              Progress(s.tasks.where((x) => x.list == name && x.done).length /
+                (s.tasks.where((x) => x.list == name).length == 0 ? 1 : s.tasks.where((x) => x.list == name).length)),
+            ])),
+          ),
           const SizedBox(height: 12),
         ],
         const SizedBox(height: 6),
-        GradButton('قائمة جديدة', onTap: () {}),
+        GradButton('قائمة جديدة', onTap: () => _newList(context, s)),
+        const SizedBox(height: 8),
+        Text('اضغط مطوّلاً على أي قائمة لتغيير اسمها أو حذفها',
+          textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Cairo', fontSize: 11.5, color: p.muted)),
       ])),
     ]));
   }
@@ -151,6 +233,7 @@ class _AttachState extends State<AttachmentsScreen> {
   @override
   Widget build(BuildContext context) {
     final p = TM.of(context);
+    final s = Scope.of(context);
     return Scaffold(backgroundColor: p.bg, body: Column(children: [
       const BackBar('مرفقات وتكرار'),
       Expanded(child: PagePad(children: [
@@ -163,7 +246,26 @@ class _AttachState extends State<AttachmentsScreen> {
           ListRow(icon: Icons.description_rounded, title: 'خطة-الرحلة.docx', meta: '٦٤ كيلوبايت · ٢١ ديسمبر'),
         ])),
         const SizedBox(height: 12),
-        GradButton('إضافة مرفق', ghost: true, onTap: () {}),
+        GradButton('إضافة مرفق', ghost: true, onTap: () async {
+          final path = await pickAttachmentPath();
+          if (path == null) return;
+          final id = s.activeTrip.id;
+          s.attachTo('trip:$id', path);
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('أُضيف: ${path.split('/').last}')));
+          }
+        }),
+        if (s.attachments['trip:${s.activeTrip.id}'] != null) ...[
+          const SizedBox(height: 10),
+          for (final f in s.attachments['trip:${s.activeTrip.id}']!) ...[
+            TmCard(tight: true, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+              child: ListRow(icon: Icons.attach_file_rounded, title: f.split('/').last, meta: f,
+                trailing: IconButton(icon: Icon(Icons.close_rounded, size: 18, color: p.muted),
+                  onPressed: () => s.detachFrom('trip:${s.activeTrip.id}', f)))),
+            const SizedBox(height: 8),
+          ],
+        ],
         const SizedBox(height: 22),
         SecTitle('التكرار'),
         TmCard(child: Column(children: [
@@ -235,7 +337,7 @@ class BookingDetailScreen extends StatelessWidget {
         const SizedBox(height: 18),
         SecTitle('التفاصيل'),
         TmCard(padding: const EdgeInsets.all(14), child: Column(children: [
-          FieldTile(label: 'رقم الحجز', value: b.ref, icon: Icons.tag_rounded),
+          FieldTile(label: 'رقم الحجز', value: '#${b.ref}', icon: Icons.tag_rounded),
           const SizedBox(height: 10),
           FieldTile(label: 'التاريخ', value: dFull(b.date), icon: Icons.event_rounded),
           const SizedBox(height: 10),
@@ -249,7 +351,9 @@ class BookingDetailScreen extends StatelessWidget {
           ListRow(icon: Icons.receipt_long_rounded, title: 'فاتورة-الفندق.pdf', meta: '١٨٠ كيلوبايت', chevron: true),
         ])),
         const SizedBox(height: 18),
-        GradButton('إضافة إلى التقويم', onTap: () {}),
+        GradButton('إضافة إلى التقويم', onTap: () async {
+          await addBookingToCalendar(b);
+        }),
       ])),
     ]));
   }
@@ -438,8 +542,20 @@ class _SettingsState extends State<SettingsScreen> {
           ListRow(icon: Icons.cloud_off_rounded, title: 'عمل بدون إنترنت',
             trailing: Switch(value: offline, activeColor: p.primary, onChanged: (v) => setState(() => offline = v))),
           const Divider1(),
-          ListRow(icon: Icons.fingerprint_rounded, title: 'قفل بالبصمة',
-            trailing: Switch(value: biometric, activeColor: p.primary, onChanged: (v) => setState(() => biometric = v))),
+          ListRow(icon: Icons.fingerprint_rounded, title: 'قفل بالبصمة', meta: 'يُطلب عند فتح التطبيق',
+            trailing: Switch(value: s.biometricLock, activeColor: p.primary, onChanged: (v) async {
+              if (!v) { setState(() => biometric = false); s.setBiometricLock(false); return; }
+              final can = await canUseBiometrics();
+              if (!can) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('جهازك ما يدعم البصمة')));
+                }
+                return;
+              }
+              final ok = await authenticateBiometric();
+              if (ok) { setState(() => biometric = true); s.setBiometricLock(true); }
+            })),
         ])),
         const SizedBox(height: 18),
         SecTitle('الحساب'),

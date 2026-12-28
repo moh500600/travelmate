@@ -94,6 +94,7 @@ class _LoginState extends State<LoginScreen> {
   final email = TextEditingController(text: 'mohammed@example.com');
   final pass = TextEditingController(text: 'travelmate');
   bool signup = false;
+  String? err;
   @override
   void initState() {
     super.initState();
@@ -131,9 +132,35 @@ class _LoginState extends State<LoginScreen> {
           Text('نسيت كلمة المرور؟', style: TextStyle(fontFamily: 'Cairo', fontSize: 12, fontWeight: FontWeight.w700, color: p.primary)),
         ]),
         const SizedBox(height: 22),
-        GradButton(signup ? 'إنشاء الحساب' : 'دخول', onTap: () => s.signIn(name.text, email.text)),
+        if (err != null) ...[
+          Text(err!, style: TextStyle(fontFamily: 'Cairo', fontSize: 12, color: p.danger)),
+          const SizedBox(height: 8),
+        ],
+        GradButton(signup ? 'إنشاء الحساب' : 'دخول', onTap: () {
+          final v = pass.text;
+          if (v.trim().length < 4) {
+            setState(() => err = 'كلمة المرور قصيرة (٤ أحرف على الأقل)');
+            return;
+          }
+          if (signup) {
+            s.setPassword(v);
+            s.signIn(name.text, email.text);
+          } else if (!s.hasAccount()) {
+            s.setPassword(v);
+            s.signIn(name.text, email.text);
+          } else if (s.checkPassword(v)) {
+            s.signIn(name.text, email.text);
+          } else {
+            setState(() => err = 'كلمة المرور غير صحيحة');
+          }
+        }),
         const SizedBox(height: 12),
         GradButton('الدخول بـ Google', ghost: true, leading: const Text('G', style: TextStyle(fontFamily: 'Tajawal', fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF4285F4))), onTap: () => s.signIn(name.text, email.text)),
+        if (!signup && !s.hasAccount()) ...[
+          const SizedBox(height: 10),
+          Text('أول دخول يحفظ كلمة المرور على هذا الجهاز.',
+            textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Cairo', fontSize: 11.5, color: p.muted)),
+        ],
         const SizedBox(height: 18),
         Center(child: GestureDetector(onTap: () => setState(() => signup = !signup), child: RichText(
           text: TextSpan(style: TextStyle(fontFamily: 'Cairo', fontSize: 12.5, color: p.muted), children: [

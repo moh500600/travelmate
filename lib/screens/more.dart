@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../store.dart';
+import '../services.dart';
 import '../ui.dart';
 import 'notifications.dart';
 import 'assistant.dart';
 import 'extra.dart';
+import '../tools.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
@@ -21,10 +23,10 @@ class MoreScreen extends StatelessWidget {
             child: const Center(child: Text('م', style: TextStyle(fontFamily: 'Tajawal', fontSize: 22,
               fontWeight: FontWeight.w800, color: Colors.white)))),
           const SizedBox(width: 12),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(s.name, style: const TextStyle(fontFamily: 'Tajawal', fontSize: 19, fontWeight: FontWeight.w800, color: Colors.white)),
             Text(s.email, style: TextStyle(fontFamily: 'Cairo', fontSize: 11.5, color: Colors.white.withOpacity(.85))),
-          ]),
+          ])),
         ])))),
       SliverPadding(padding: const EdgeInsets.fromLTRB(kGutter, 18, kGutter, 30), sliver: SliverList(
         delegate: SliverChildListDelegate([
@@ -38,6 +40,9 @@ class MoreScreen extends StatelessWidget {
           const SizedBox(height: 20),
           SecTitle('الأدوات'),
           TmCard(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), child: Column(children: [
+            ListRow(icon: Icons.apps_rounded, title: 'كل الميزات · ٥٩', meta: 'حقيبة، عملات، صلاة، طوارئ، تقسيم مصاريف وأكثر',
+              chevron: true, onTap: () => go(context, const ToolsHub())),
+            Divider1(),
             ListRow(icon: Icons.auto_awesome_rounded, title: 'المساعد', meta: 'خطط، ميزانية، قوائم',
               chevron: true, onTap: () => go(context, const AssistantScreen())),
             const Divider1(),
@@ -119,7 +124,10 @@ class ReportsScreen extends StatelessWidget {
             ]))),
         ]))),
         const SizedBox(height: 16),
-        GradButton('تصدير التقرير PDF', ghost: true, icon: Icons.picture_as_pdf_rounded, onTap: () {
+        GradButton('تصدير التقرير PDF', ghost: true, icon: Icons.picture_as_pdf_rounded, onTap: () async {
+          await shareTripPdf(s, s.activeTrip);
+        }),
+        if (false) GradButton('x', onTap: () {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('التصدير قيد التطوير')));
         }),
       ])),
@@ -155,8 +163,12 @@ class BackupScreen extends StatelessWidget {
               style: TextStyle(fontFamily: 'Cairo', fontSize: 11, color: Colors.white.withOpacity(.9))),
           ])),
         const SizedBox(height: 16),
-        GradButton('نسخ احتياطي الآن', onTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنشاء نسخة احتياطية')));
+        GradButton('نسخ احتياطي الآن', onTap: () async {
+          await shareBackup(s);
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('جاهزة للمشاركة أو الحفظ')));
+          }
         }),
         const SizedBox(height: 20),
         SecTitle('المزامنة'),
@@ -171,7 +183,12 @@ class BackupScreen extends StatelessWidget {
         TmCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('تقدر ترجع لنسخة قديمة. النسخ محفوظة ٣٠ يوم.', style: TextStyle(fontFamily: 'Cairo', fontSize: 12, height: 1.8, color: p.muted)),
           const SizedBox(height: 12),
-          GradButton('اختيار نسخة للاستعادة', ghost: true, onTap: () {}),
+          GradButton('اختيار نسخة للاستعادة', ghost: true, onTap: () async {
+            final ok = await restoreBackup(s);
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(ok ? 'تمت الاستعادة' : 'ما اخترت ملف')));
+          }),
         ])),
       ])),
     ]));

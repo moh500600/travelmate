@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'theme.dart';
 import 'store.dart';
+import 'services.dart';
 import 'ui.dart';
 import 'screens/auth.dart';
 import 'screens/shell.dart';
@@ -24,6 +25,11 @@ Widget shotScreen(String q, AppState s) {
     case 'login': return const LoginScreen();
     case 'signup': return const SignupScreen();
     case 'onboard': return const OnboardingScreen();
+    case 'newtrip2': return const NewTripScreen(startStep: 1);
+    case 'newtrip3': return const NewTripScreen(startStep: 2);
+    case 'empty':
+      s.trips = [];
+      return const Shell();
     case 'tasknew': return TaskEditScreen(tripId: trip);
     case 'addbook': return AddBookingScreen(tripId: trip);
     case 'adddoc': return AddDocScreen(tripId: trip);
@@ -64,6 +70,15 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final state = AppState();
   await state.load();
+  await initNotifications();
+  final now = DateTime.now();
+  var n = 1;
+  for (final t in state.tasks.where((e) => !e.done && e.due != null).take(20)) {
+    final when = t.due!.subtract(const Duration(hours: 9));
+    if (when.isAfter(now)) {
+      await scheduleReminder(n++, 'تذكير: ${t.title}', t.note.isEmpty ? 'موعدها ${dFull(t.due!)}' : t.note, when);
+    }
+  }
   runApp(TMApp(state: state));
 }
 
@@ -95,6 +110,49 @@ class TMApp extends StatelessWidget {
   }
 }
 
+class LockScreen extends StatefulWidget {
+  const LockScreen({super.key});
+  @override
+  State<LockScreen> createState() => _LockState();
+}
+
+class _LockState extends State<LockScreen> {
+  bool busy = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _try());
+  }
+
+  Future<void> _try() async {
+    final s = Scope.of(context);
+    setState(() => busy = true);
+    final ok = await authenticateBiometric();
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (ok) s.unlock();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = TM.of(context);
+    return Scaffold(backgroundColor: p.bg, body: Center(child: Column(
+      mainAxisAlignment: MainAxisAlignment.center, children: [
+        Container(width: 96, height: 96, decoration: BoxDecoration(color: p.surface, shape: BoxShape.circle),
+          child: Icon(Icons.fingerprint_rounded, size: 44, color: p.primary)),
+        const SizedBox(height: 20),
+        Text('TravelMate مقفل', style: TextStyle(fontFamily: 'Tajawal', fontSize: 19,
+          fontWeight: FontWeight.w800, color: p.ink)),
+        const SizedBox(height: 6),
+        Text(busy ? 'جاري التحقق…' : 'افتح بالبصمة أو رمز الجهاز',
+          style: TextStyle(fontFamily: 'Cairo', fontSize: 12.5, color: p.muted)),
+        const SizedBox(height: 22),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 60),
+          child: GradButton('فتح', onTap: _try)),
+      ])));
+  }
+}
+
 const kShots = bool.fromEnvironment('SHOTS');
 String? kShotOverride;
 
@@ -111,6 +169,7 @@ class Root extends StatelessWidget {
         return shotScreen(q, s);
       }
     }
+    if (s.biometricLock && !s.unlocked) return const LockScreen();
     if (!s.onboarded) return const OnboardingScreen();
     if (!s.signedIn) return const LoginScreen();
     return const Shell();

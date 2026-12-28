@@ -416,21 +416,30 @@ class BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = TM.of(context);
-    return Container(
-      decoration: BoxDecoration(color: p.surface, boxShadow: [BoxShadow(color: Colors.black.withOpacity(p.dark ? .4 : .06), blurRadius: 20, offset: const Offset(0, -6))]),
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom, top: 8),
-      child: Row(children: List.generate(items.length, (i) {
-        final on = i == index;
-        return Expanded(child: InkWell(onTap: () => onTap(i), child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(items[i].$1, size: 24, color: on ? p.primary : p.muted),
-          const SizedBox(height: 3),
-          Text(items[i].$2, style: TextStyle(fontFamily: 'Cairo', fontSize: 10.5,
-            fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? p.primary : p.muted)),
-          const SizedBox(height: 2),
-          Container(width: 18, height: 3, decoration: BoxDecoration(
-            color: on ? p.primary : Colors.transparent, borderRadius: BorderRadius.circular(99))),
-        ])));
-      })),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(14, 0, 14, 12 + MediaQuery.of(context).padding.bottom),
+      child: Container(
+        height: 66,
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: p.primary.withOpacity(.14), width: 1),
+          boxShadow: [BoxShadow(color: const Color(0xFF0A4F52).withOpacity(p.dark ? .45 : .22),
+            blurRadius: 26, offset: const Offset(0, 12), spreadRadius: -8)],
+        ),
+        child: Row(children: List.generate(items.length, (i) {
+          final on = i == index;
+          return Expanded(child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () => onTap(i),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.max, children: [
+            Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(color: on ? p.chip : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+              child: Icon(items[i].$1, size: 22, color: on ? p.primary2 : p.muted)),
+            const SizedBox(height: 2),
+            Text(items[i].$2, style: TextStyle(fontFamily: 'Cairo', fontSize: 9.5,
+              fontWeight: on ? FontWeight.w700 : FontWeight.w600, color: on ? p.primary2 : p.muted)),
+          ])));
+        })),
+      ),
     );
   }
 }

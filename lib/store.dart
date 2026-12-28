@@ -149,6 +149,8 @@ class AppState extends ChangeNotifier {
   bool onboarded = false;
   bool signedIn = false;
   bool night = false;
+  bool biometricLock = false;
+  bool unlocked = false;
   String name = 'محمد';
   String email = 'mohammed@example.com';
 
@@ -161,6 +163,10 @@ class AppState extends ChangeNotifier {
   List<ChatMsg> chat = [];
   List<Notice> notices = [];
   List<String> conversations = ['خطة إسطنبول في ٨ أيام', 'ميزانية الرحلة', 'قائمة الحقيبة', 'تأشيرة تركيا'];
+  List<String> lists = ['سفر', 'وثائق', 'حجوزات', 'ميزانية'];
+  Map<String, List<String>> attachments = {};
+  Map<String, String> kv = {};
+  String? passHash;
 
   SharedPreferences? _sp;
   static const _key = 'travelmate.v1';
@@ -191,6 +197,7 @@ class AppState extends ChangeNotifier {
         onboarded = j['onboarded'] ?? false;
         signedIn = j['signedIn'] ?? false;
         night = j['night'] ?? false;
+        biometricLock = j['biometricLock'] ?? false;
         name = j['name'] ?? 'محمد';
         email = j['email'] ?? 'mohammed@example.com';
         trips = (j['trips'] as List).map((e) => Trip.fromJson(e)).toList();
@@ -202,6 +209,10 @@ class AppState extends ChangeNotifier {
         chat = (j['chat'] as List).map((e) => ChatMsg.fromJson(e)).toList();
         notices = (j['notices'] as List).map((e) => Notice.fromJson(e)).toList();
         conversations = (j['conversations'] as List).cast<String>();
+        lists = (j['lists'] as List?)?.cast<String>() ?? lists;
+        attachments = ((j['attachments'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), (v as List).cast<String>()));
+        kv = ((j['kv'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), v.toString()));
+        passHash = j['passHash'] as String?;
       } catch (_) {
         _seed();
       }
@@ -211,38 +222,163 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Map<String, dynamic> toBackupMap() => {
+    'onboarded': onboarded, 'signedIn': signedIn, 'night': night, 'biometricLock': biometricLock, 'name': name, 'email': email,
+    'trips': trips.map((e) => e.toJson()).toList(),
+    'tasks': tasks.map((e) => e.toJson()).toList(),
+    'bookings': bookings.map((e) => e.toJson()).toList(),
+    'docs': docs.map((e) => e.toJson()).toList(),
+    'expenses': expenses.map((e) => e.toJson()).toList(),
+    'activities': activities.map((e) => e.toJson()).toList(),
+    'chat': chat.map((e) => e.toJson()).toList(),
+    'notices': notices.map((e) => e.toJson()).toList(),
+    'conversations': conversations,
+    'lists': lists,
+    'passHash': passHash,
+    'attachments': attachments,
+    'kv': kv,
+  };
+
   Future<void> save() async {
     _sp ??= await SharedPreferences.getInstance();
-    await _sp!.setString(_key, jsonEncode({
-      'onboarded': onboarded, 'signedIn': signedIn, 'night': night, 'name': name, 'email': email,
-      'trips': trips.map((e) => e.toJson()).toList(),
-      'tasks': tasks.map((e) => e.toJson()).toList(),
-      'bookings': bookings.map((e) => e.toJson()).toList(),
-      'docs': docs.map((e) => e.toJson()).toList(),
-      'expenses': expenses.map((e) => e.toJson()).toList(),
-      'activities': activities.map((e) => e.toJson()).toList(),
-      'chat': chat.map((e) => e.toJson()).toList(),
-      'notices': notices.map((e) => e.toJson()).toList(),
-      'conversations': conversations,
-    }));
+    await _sp!.setString(_key, jsonEncode(toBackupMap()));
+  }
+
+  Future<void> restoreFromBackup(Map<String, dynamic> j) async {
+    onboarded = j['onboarded'] ?? onboarded;
+    signedIn = j['signedIn'] ?? signedIn;
+    night = j['night'] ?? night;
+    biometricLock = j['biometricLock'] ?? biometricLock;
+    name = j['name'] ?? name;
+    email = j['email'] ?? email;
+    trips = ((j['trips'] as List?) ?? []).map((e) => Trip.fromJson(e)).toList();
+    tasks = ((j['tasks'] as List?) ?? []).map((e) => Task.fromJson(e)).toList();
+    bookings = ((j['bookings'] as List?) ?? []).map((e) => Booking.fromJson(e)).toList();
+    docs = ((j['docs'] as List?) ?? []).map((e) => Doc.fromJson(e)).toList();
+    expenses = ((j['expenses'] as List?) ?? []).map((e) => Expense.fromJson(e)).toList();
+    activities = ((j['activities'] as List?) ?? []).map((e) => Activity.fromJson(e)).toList();
+    chat = ((j['chat'] as List?) ?? []).map((e) => ChatMsg.fromJson(e)).toList();
+    notices = ((j['notices'] as List?) ?? []).map((e) => Notice.fromJson(e)).toList();
+    conversations = ((j['conversations'] as List?) ?? conversations).cast<String>();
+    lists = ((j['lists'] as List?) ?? lists).cast<String>();
+    passHash = j['passHash'] as String?;
+    attachments = ((j['attachments'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), (v as List).cast<String>()));
+    kv = ((j['kv'] as Map?) ?? {}).map((k, v) => MapEntry(k.toString(), v.toString()));
+    _touch();
   }
 
   void _touch() { notifyListeners(); save(); }
 
   // ---- mutations ----
+  String kGet(String k, [String def = '']) => kv[k] ?? def;
+  void kSet(String k, String v) { kv[k] = v; _touch(); }
+  List<String> kList(String k) => (kv[k] ?? '').split('\n').where((e) => e.trim().isNotEmpty).toList();
+  void kListSet(String k, List<String> v) { kv[k] = v.join('\n'); _touch(); }
+
   void setOnboarded() { onboarded = true; _touch(); }
   void signIn(String n, String e) { name = n.isEmpty ? name : n; email = e.isEmpty ? email : e; signedIn = true; onboarded = true; _touch(); }
   void signOut() { signedIn = false; _touch(); }
   void toggleNight() { night = !night; _touch(); }
+  void setBiometricLock(bool v) { biometricLock = v; unlocked = !v; _touch(); }
+  void unlock() { unlocked = true; notifyListeners(); }
 
   void toggleTask(Task t) { t.done = !t.done; _touch(); }
   void addTask(Task t) { tasks.insert(0, t); _touch(); }
+  void attachTo(String id, String path) {
+    final list = attachments.putIfAbsent(id, () => []);
+    if (!list.contains(path)) list.add(path);
+    _touch();
+  }
+  void detachFrom(String id, String path) {
+    attachments[id]?.remove(path);
+    _touch();
+  }
   void updateTask(Task t) { _touch(); }
   void deleteTask(Task t) { tasks.removeWhere((e) => e.id == t.id); _touch(); }
 
   void setArchived(Trip t, bool v) { t.archived = v; _touch(); }
   void removeTrip(Trip t) { trips.removeWhere((e) => e.id == t.id); _touch(); }
   void addTrip(Trip t) { trips.insert(0, t); _touch(); }
+
+  // ---- lists ----
+  void addList(String name) {
+    final n = name.trim();
+    if (n.isEmpty || lists.contains(n)) return;
+    lists.add(n); _touch();
+  }
+  void renameList(String from, String to) {
+    final n = to.trim();
+    if (n.isEmpty || lists.contains(n)) return;
+    final i = lists.indexOf(from);
+    if (i >= 0) lists[i] = n;
+    for (final t in tasks) { if (t.list == from) t.list = n; }
+    _touch();
+  }
+  void deleteList(String name) {
+    if (lists.length <= 1) return;
+    lists.remove(name);
+    final fallback = lists.first;
+    for (final t in tasks) { if (t.list == name) t.list = fallback; }
+    _touch();
+  }
+  int openInList(String name) => tasks.where((t) => t.list == name && !t.done).length;
+
+  // ---- trips ----
+  void updateTrip(Trip t, {String? title, String? city, String? country, String? kind,
+      DateTime? start, DateTime? end, double? budget}) {
+    if (title != null && title.trim().isNotEmpty) t.title = title.trim();
+    if (city != null && city.trim().isNotEmpty) t.city = city.trim();
+    if (country != null && country.trim().isNotEmpty) t.country = country.trim();
+    if (kind != null) t.kind = kind;
+    if (start != null) t.start = start;
+    if (end != null) t.end = end;
+    if (budget != null && budget > 0) t.budget = budget;
+    _touch();
+  }
+
+  Trip duplicateTrip(Trip t) {
+    final copy = Trip(id: 't${DateTime.now().millisecondsSinceEpoch}',
+      title: '${t.title} (نسخة)', city: t.city, country: t.country, img: t.img,
+      start: t.start, end: t.end, spent: 0, budget: t.budget, kind: t.kind);
+    trips.insert(0, copy);
+    for (final task in tasks.where((e) => e.tripId == t.id).toList()) {
+      tasks.insert(0, Task(id: 'k${DateTime.now().microsecondsSinceEpoch}${task.id}',
+        tripId: copy.id, title: task.title, note: task.note, list: task.list,
+        priority: task.priority, due: task.due, done: false));
+    }
+    _touch();
+    return copy;
+  }
+
+  String sharePayload(Trip t) {
+    final b = StringBuffer()
+      ..writeln('رحلتي: ${t.city}، ${t.country}')
+      ..writeln('${dFull(t.start)} — ${dFull(t.end)} · ${t.days} أيام')
+      ..writeln('الميزانية: ${money(t.budget)} · المصروف: ${money(t.spent)}')
+      ..writeln()
+      ..writeln('المهام:');
+    for (final task in tasksOf(t.id)) {
+      b.writeln('• ${task.title}${task.done ? ' (منجزة)' : ''}');
+    }
+    b..writeln()..writeln('الحجوزات:');
+    for (final bk in bookingsOf(t.id)) {
+      b.writeln('• ${bk.title} · ${bk.ref} · ${dShort(bk.date)}');
+    }
+    b..writeln()..writeln('من TravelMate');
+    return b.toString();
+  }
+
+  // ---- auth ----
+  bool hasAccount() => passHash != null && passHash!.isNotEmpty;
+  void setPassword(String pass) { passHash = _hash(pass); _touch(); }
+  bool checkPassword(String pass) => passHash == _hash(pass);
+  static String _hash(String v) {
+    var h = 2166136261;
+    for (final c in v.codeUnits) { h = (h ^ c) * 16777619; h &= 0xFFFFFFFF; }
+    var h2 = 5381;
+    for (final c in (v + 'travelmate').codeUnits) { h2 = ((h2 << 5) + h2 + c) & 0xFFFFFFFF; }
+    return h.toRadixString(16) + h2.toRadixString(16);
+  }
   void addBooking(Booking b) { bookings.insert(0, b); _touch(); }
   void addDoc(Doc d) { docs.insert(0, d); _touch(); }
   void addExpense(Expense e) {
@@ -289,7 +425,10 @@ class AppState extends ChangeNotifier {
     final cai = Trip(id: 't2', title: 'رحلة القاهرة', city: 'القاهرة', country: 'مصر',
       img: 'assets/img/galata.jpg', start: DateTime(now.year, 2, 22), end: DateTime(now.year, 2, 27),
       spent: 0, budget: 4200, kind: 'سياحة');
-    trips = [ist, cai];
+    final dub = Trip(id: 't3', title: 'رحلة دبي', city: 'دبي', country: 'الإمارات',
+      img: 'assets/img/ist1.jpg', start: DateTime(now.year, 9, 3), end: DateTime(now.year, 9, 8),
+      spent: 5900, budget: 6000, kind: 'عائلية', archived: true);
+    trips = [ist, cai, dub];
 
     tasks = [
       Task(id: 'k1', tripId: 't1', title: 'استخراج التأشيرة', note: 'السفارة التركية · الرياض',

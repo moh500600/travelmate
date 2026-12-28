@@ -85,5 +85,14 @@ ThemeData buildTheme(Palette p) {
         iconTheme: IconThemeData(color: p.ink), titleTextStyle: TextStyle(
             fontFamily: 'Tajawal', fontSize: 18, fontWeight: FontWeight.w800, color: p.ink)),
     splashFactory: InkSparkle.splashFactory,
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true, fillColor: p.surface,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: p.primary, width: 1.4)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      hintStyle: TextStyle(fontFamily: 'Cairo', fontSize: 13, color: p.muted),
+    ),
   );
 }

@@ -89,13 +89,22 @@ class _TripCard extends StatelessWidget {
 }
 
 class NewTripScreen extends StatefulWidget {
-  const NewTripScreen({super.key});
+  final int startStep;
+  const NewTripScreen({super.key, this.startStep = 0});
   @override
   State<NewTripScreen> createState() => _NewTripState();
 }
 
 class _NewTripState extends State<NewTripScreen> {
   int step = 0;
+  @override
+  void initState() {
+    super.initState();
+    step = widget.startStep;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (ctrl.hasClients) ctrl.jumpToPage(widget.startStep);
+    });
+  }
   final city = TextEditingController(text: 'دبي');
   final country = TextEditingController(text: 'الإمارات');
   final budget = TextEditingController(text: '6000');

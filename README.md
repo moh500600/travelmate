@@ -17,12 +17,14 @@ Interface is fully Arabic RTL with Arabic-Indic numerals, day and night themes, 
 ## Features
 
 - **Trip at a glance** — destination photo, day counter, progress ring.
-- **Tasks** — priorities, due dates, lists, attachments, daily repeat.
-- **Bookings and documents** — every ticket and booking, every document with an expiry warning.
+- **Tasks** — priorities, due dates, lists, add, complete, edit and delete.
+- **Bookings and documents** — every ticket, booking and document with its number and dates, stored on the device.
 - **Real budget** — spent vs planned, split by category, compared across trips.
-- **Daily schedule and calendar** — the day's activities on a small map, and the whole trip month.
+- **Daily schedule and calendar** — the day's activities with a drawn map, and the whole trip month.
 - **In-app assistant** — ask for a plan and it answers from your trip data. In this version the replies are written in advance for the kind of question you ask; it is not a connected language model.
 - **Offline first** — all state is local, saved automatically after every change.
+
+> Status of the controls: adding and saving trips, tasks, bookings, documents, expenses and activities works. Some buttons are placeholders in this build and do nothing yet: fingerprint lock, notifications, file and photo attachments, PDF export, backup and restore, share and copy trip, and the reminder toggles. Sign-in stores a name and email locally; there is no account or password check.
 - **Day and night** — the same design system in both themes.
 
 ## Screens
