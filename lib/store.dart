@@ -162,7 +162,7 @@ class AppState extends ChangeNotifier {
   List<Activity> activities = [];
   List<ChatMsg> chat = [];
   List<Notice> notices = [];
-  List<String> conversations = ['خطة إسطنبول في ٨ أيام', 'ميزانية الرحلة', 'قائمة الحقيبة', 'تأشيرة تركيا'];
+  List<String> conversations = [];
   List<String> lists = ['سفر', 'وثائق', 'حجوزات', 'ميزانية'];
   Map<String, List<String>> attachments = {};
   Map<String, String> kv = {};
@@ -171,7 +171,10 @@ class AppState extends ChangeNotifier {
   SharedPreferences? _sp;
   static const _key = 'travelmate.v1';
 
-  Trip get activeTrip => trips.firstWhere((t) => !t.archived, orElse: () => trips.first);
+  Trip get activeTrip => trips.isEmpty
+      ? Trip(id: '', title: '', city: '', country: '', img: 'assets/img/ist2.jpg',
+          start: DateTime.now(), end: DateTime.now(), spent: 0, budget: 0)
+      : trips.firstWhere((t) => !t.archived, orElse: () => trips.first);
   Trip? byId(String id) {
     for (final t in trips) {
       if (t.id == id) return t;
@@ -217,7 +220,19 @@ class AppState extends ChangeNotifier {
         _seed();
       }
     }
-    if (trips.isEmpty) _seed();
+    if (kv['seed.purged'] != '1') {
+      const seedIds = {'t1', 't2', 't3'};
+      const seedNoticeIds = {'n1', 'n2', 'n3'};
+      trips.removeWhere((t) => seedIds.contains(t.id));
+      tasks.removeWhere((t) => seedIds.contains(t.tripId));
+      bookings.removeWhere((b) => seedIds.contains(b.tripId));
+      docs.removeWhere((d) => seedIds.contains(d.tripId));
+      expenses.removeWhere((e) => seedIds.contains(e.tripId));
+      activities.removeWhere((a) => seedIds.contains(a.tripId));
+      notices.removeWhere((n) => seedNoticeIds.contains(n.id));
+      conversations.removeWhere((c) => c == 'خطة إسطنبول في ٨ أيام' || c == 'ميزانية الرحلة' || c == 'قائمة الحقيبة' || c == 'تأشيرة تركيا');
+      kv['seed.purged'] = '1';
+    }
     ready = true;
     notifyListeners();
   }
@@ -417,88 +432,18 @@ class AppState extends ChangeNotifier {
   }
 
   void _seed() {
-    final now = DateTime.now();
-    final ist = Trip(id: 't1', title: 'رحلة إسطنبول', city: 'إسطنبول', country: 'تركيا',
-      img: 'assets/img/ist2.jpg', start: DateTime(now.year, now.month, now.day).add(const Duration(days: 7)),
-      end: DateTime(now.year, now.month, now.day).add(const Duration(days: 14)),
-      spent: 5240, budget: 8500, kind: 'عمل');
-    final cai = Trip(id: 't2', title: 'رحلة القاهرة', city: 'القاهرة', country: 'مصر',
-      img: 'assets/img/galata.jpg', start: DateTime(now.year, 2, 22), end: DateTime(now.year, 2, 27),
-      spent: 0, budget: 4200, kind: 'سياحة');
-    final dub = Trip(id: 't3', title: 'رحلة دبي', city: 'دبي', country: 'الإمارات',
-      img: 'assets/img/ist1.jpg', start: DateTime(now.year, 9, 3), end: DateTime(now.year, 9, 8),
-      spent: 5900, budget: 6000, kind: 'عائلية', archived: true);
-    trips = [ist, cai, dub];
-
-    tasks = [
-      Task(id: 'k1', tripId: 't1', title: 'استخراج التأشيرة', note: 'السفارة التركية · الرياض',
-        list: 'وثائق', priority: 'عاجل', due: now),
-      Task(id: 'k2', tripId: 't1', title: 'تأكيد حجز الفندق', note: 'Novotel · ٧ ليال', list: 'حجوزات',
-        priority: 'عادي', due: now.subtract(const Duration(days: 1)), done: true),
-      Task(id: 'k3', tripId: 't1', title: 'تجهيز حقيبة السفر', note: 'ملابس شتوية وأدوية', list: 'سفر',
-        priority: 'متوسط', due: now.add(const Duration(days: 5))),
-      Task(id: 'k4', tripId: 't1', title: 'التأكد من صلاحية الجواز', note: 'ينتهي ١٢ مايو ٢٠٢٧',
-        list: 'وثائق', priority: 'عاجل', due: now.add(const Duration(days: 2))),
-      Task(id: 'k5', tripId: 't1', title: 'شراء تأمين السفر', note: 'تغطية ٣٠ يوم', list: 'وثائق',
-        priority: 'متوسط', due: now.add(const Duration(days: 3))),
-      Task(id: 'k6', tripId: 't1', title: 'حجز المطار والفندق', note: 'استقبال المطار', list: 'حجوزات',
-        priority: 'عادي', due: now.add(const Duration(days: 4)), done: true),
-      Task(id: 'k7', tripId: 't1', title: 'تحويل العملة', note: '٣٠٠٠ ليرة', list: 'ميزانية',
-        priority: 'عادي', due: now.add(const Duration(days: 6))),
-      Task(id: 'k8', tripId: 't1', title: 'طباعة التذاكر', note: 'TK 96', list: 'سفر',
-        priority: 'عادي', due: now.add(const Duration(days: 6)), done: true),
-      Task(id: 'k9', tripId: 't2', title: 'حجز الطيران', note: 'القاهرة · فبراير', list: 'حجوزات',
-        priority: 'متوسط', due: now.add(const Duration(days: 20))),
-    ];
-
-    bookings = [
-      Booking(id: 'b1', tripId: 't1', type: 'طيران', title: 'الطيران — TK 96', ref: 'TK 96',
-        date: ist.start, price: 3120),
-      Booking(id: 'b2', tripId: 't1', type: 'فندق', title: 'فندق Novotel', ref: 'NVT-4471',
-        date: ist.start, price: 2400),
-      Booking(id: 'b3', tripId: 't1', type: 'تأمين', title: 'تأمين السفر', ref: 'INS-902',
-        date: ist.start, price: 180),
-    ];
-
-    docs = [
-      Doc(id: 'd1', tripId: 't1', type: 'جواز سفر', title: 'جواز السفر', number: 'A 4471829',
-        expires: DateTime(2027, 5, 12)),
-      Doc(id: 'd2', tripId: 't1', type: 'تأشيرة', title: 'تأشيرة تركيا', number: 'TR-88421',
-        expires: now.add(const Duration(days: 95)), status: 'قيد الإجراء'),
-      Doc(id: 'd3', tripId: 't1', type: 'تأمين', title: 'تأمين السفر', number: 'INS-902',
-        expires: DateTime(now.year + 1, 1, 12)),
-      Doc(id: 'd4', tripId: 't1', type: 'تذكرة', title: 'تذكرة الطيران', number: 'TK 96'),
-    ];
-
-    expenses = [
-      Expense(id: 'e1', tripId: 't1', title: 'تذاكر الطيران', category: 'طيران', amount: 3120, date: now.subtract(const Duration(days: 12))),
-      Expense(id: 'e2', tripId: 't1', title: 'حجز الفندق', category: 'إقامة', amount: 1440, date: now.subtract(const Duration(days: 9))),
-      Expense(id: 'e3', tripId: 't1', title: 'تأشيرة', category: 'وثائق', amount: 380, date: now.subtract(const Duration(days: 5))),
-      Expense(id: 'e4', tripId: 't1', title: 'تأمين', category: 'وثائق', amount: 180, date: now.subtract(const Duration(days: 4))),
-      Expense(id: 'e5', tripId: 't1', title: 'مستلزمات السفر', category: 'أخرى', amount: 120, date: now.subtract(const Duration(days: 2))),
-    ];
-
-    activities = [
-      Activity(id: 'a1', tripId: 't1', title: 'الوصول وتسجيل الدخول', time: '٠٩:٣٠',
-        place: 'مطار إسطنبول · TK 96'),
-      Activity(id: 'a2', tripId: 't1', title: 'غداء', time: '١٣:٠٠', place: 'قريب من الفندق', price: 400),
-      Activity(id: 'a3', tripId: 't1', title: 'آيا صوفيا', time: '١٦:٠٠', place: 'الفاتح', price: 350, status: 'تذكرة'),
-    ];
-
-    chat = [
-      ChatMsg(role: 'ai', text: 'أهلاً محمد. أنا مساعد TravelMate. أقدر أرتب جدول يوم، أقسّم الميزانية، أو أجهز قائمة الحقيبة.'),
-      ChatMsg(role: 'me', text: 'رتب لي خطة إسطنبول في ٨ أيام'),
-      ChatMsg(role: 'ai', text: 'خطة مقترحة: يوم الوصول للراحة والسلطان أحمد، ثم متاحف يومين، البوسفور يوم، '
-          'خليها داخل المدينة: بازار كبير، جولة بالقارب، ويوم للراحة قبل السفر.'),
-    ];
-
-    notices = [
-      Notice(id: 'n1', title: 'التأشيرة قيد الإجراء', body: 'طلبك في السفارة التركية. المدة المتوقعة ٥ أيام عمل.',
-        at: now.subtract(const Duration(hours: 3))),
-      Notice(id: 'n2', title: 'باقي ٧ أيام على رحلتك', body: '٥ مهام مفتوحة قبل السفر. ابدأ بالتأشيرة.',
-        at: now.subtract(const Duration(hours: 20))),
-      Notice(id: 'n3', title: 'جواز السفر ينتهي قريباً', body: 'ينتهي ١٢ مايو ٢٠٢٧ — أقل من ٦ أشهر بعد الرحلة.',
-        at: now.subtract(const Duration(days: 2)), read: true),
-    ];
+    // Clean start: the app ships with no demo trips, tasks, bookings or placeholder content.
+    trips = [];
+    tasks = [];
+    bookings = [];
+    docs = [];
+    expenses = [];
+    activities = [];
+    chat = [];
+    notices = [];
+    conversations = [];
+    lists = ['سفر', 'وثائق', 'حجوزات', 'ميزانية'];
+    attachments = {};
+    kv = {};
   }
 }

@@ -28,6 +28,11 @@ class _TripDetailState extends State<TripDetailScreen> {
     final done = tasks.where((e) => e.done).length;
     final pendingDocs = s.docsOf(t.id).where((d) => d.status != 'جاهز').length;
     final openTasks = tasks.where((e) => !e.done).length;
+    final bk = s.bookingsOf(t.id);
+    final flight = bk.where((b) => b.type == 'طيران').toList();
+    final hotel = bk.where((b) => b.type == 'فندق').toList();
+    final flightText = flight.isEmpty ? 'ما فيه حجز طيران' : '${flight.first.ref} · ${flight.first.title}';
+    final hotelText = hotel.isEmpty ? 'ما فيه حجز فندق' : '${hotel.first.ref} · ${hotel.first.title}';
 
     return Scaffold(backgroundColor: p.bg, body: CustomScrollView(slivers: [
       SliverToBoxAdapter(child: PhotoHero(image: t.img, kicker: 'الرحلة القادمة', title: '${t.city}، ${t.country}',
@@ -54,9 +59,9 @@ class _TripDetailState extends State<TripDetailScreen> {
             const SizedBox(height: 18),
             SecTitle('ملخص الرحلة'),
             TmCard(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), child: Column(children: [
-              _info(p, Icons.flight_takeoff_rounded, 'الطيران', 'TK 96 · مقعد 14C'),
+              _info(p, Icons.flight_takeoff_rounded, 'الطيران', flightText),
               const Divider1(),
-              _info(p, Icons.hotel_rounded, 'الفندق', 'Novotel · ٧ ليال'),
+              _info(p, Icons.hotel_rounded, 'الفندق', hotelText),
               const Divider1(),
               _info(p, Icons.account_balance_wallet_rounded, 'الميزانية', '${moneyNum(t.spent)} من ${money(t.budget)}'),
               const Divider1(),

@@ -13,7 +13,7 @@ class AssistantScreen extends StatefulWidget {
 class _AssistantState extends State<AssistantScreen> {
   final input = TextEditingController();
   final scroll = ScrollController();
-  static const prompts = ['رتب لي خطة إسطنبول في ٨ أيام', 'كم باقي من الميزانية؟', 'جهز لي قائمة الحقيبة', 'ايش مهامي العاجلة؟'];
+  static const prompts = ['رتّب لي خطة اليوم', 'كم باقي من الميزانية؟', 'جهّز لي قائمة الحقيبة', 'ايش مهامي العاجلة؟'];
 
   void send(String text) {
     final s = Scope.of(context);

@@ -110,7 +110,9 @@ class ToolsHub extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = TM.of(context);
+    final st = Scope.of(context);
     final all = _all();
+    const freeOfTrip = {31, 32, 39, 44, 45, 50, 51, 53, 54, 56, 57, 58, 59};
     return Scaffold(backgroundColor: p.bg, body: Column(children: [
       BackBar('كل الميزات · ٥٩'),
       Expanded(child: PagePad(children: [
@@ -119,7 +121,8 @@ class ToolsHub extends StatelessWidget {
         const SizedBox(height: 12),
         Wrap(spacing: 10, runSpacing: 10, children: [
           for (final f in all)
-            GestureDetector(onTap: () => go(context, f.build()), child: Container(
+            GestureDetector(onTap: () => go(context, (st.trips.isEmpty && !freeOfTrip.contains(f.id))
+                ? const NeedTripScreen() : f.build()), child: Container(
               width: (MediaQuery.of(context).size.width - kGutter * 2 - 10) / 2,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(18), boxShadow: [softShadow(p)]),
@@ -2117,6 +2120,25 @@ class _SosScreenState extends State<SosScreen> {
           Clipboard.setData(ClipboardData(text: 'أنا محتاج مساعدة، هذا موقعي: '));
           snack(context, 'جهزت الرسالة لـ $contact مع خانة الموقع');
         }),
+      ])),
+    ]));
+  }
+}
+
+
+class NeedTripScreen extends StatelessWidget {
+  const NeedTripScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final p = TM.of(context);
+    return Scaffold(backgroundColor: p.bg, body: Column(children: [
+      BackBar('أضف رحلتك أول'),
+      Expanded(child: PagePad(children: [
+        EmptyState(icon: Icons.flight_takeoff_rounded, title: 'هذي الميزة تحتاج رحلة',
+          body: 'أنشئ رحلتك من رحلاتي (الوجهة والتواريخ)، وبعدها كل الميزات تحسب على رحلتك: الصلاة، الطوارئ، الحقيبة، الجاهزية وغيرها.'),
+        const SizedBox(height: 14),
+        Text('الميزات اللي تشتغل بدون رحلة: الأدوية، الهدايا، أكواد المطارات، حاسبة البقشيش، الوحدات، البحث، القفل، الثيمات، الخط، التقويم الهجري، الإحصائيات، الأرشفة، دليل الاستخدام، وأدعية السفر.',
+          style: TextStyle(fontFamily: 'Cairo', fontSize: 12, height: 1.9, color: p.muted)),
       ])),
     ]));
   }
