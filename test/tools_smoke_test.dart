@@ -5,6 +5,7 @@ import 'package:travelmate/store.dart';
 import 'package:travelmate/theme.dart';
 import 'package:travelmate/ui.dart';
 import 'package:travelmate/tools.dart';
+import 'package:travelmate/screens/duas.dart';
 
 Widget wrap(AppState s, Widget child) => MaterialApp(
       home: Scope(state: s, child: TM(p: Palette.light, mode: AppTheme.light, child: child)),
@@ -43,6 +44,7 @@ void main() {
     'guide': const GuideScreen(),
     'kvlist': const KvListScreen('الأدوية', 'meds', 'اسم الدواء', Icons.medication_rounded),
     'needs': const WeatherScreen(),
+    'duas': const TravelDuasScreen(),
   };
 
   for (final e in screens.entries) {

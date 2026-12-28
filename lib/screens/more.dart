@@ -7,6 +7,7 @@ import 'notifications.dart';
 import 'assistant.dart';
 import 'extra.dart';
 import '../tools.dart';
+import 'duas.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
@@ -40,6 +41,9 @@ class MoreScreen extends StatelessWidget {
           const SizedBox(height: 20),
           SecTitle('الأدوات'),
           TmCard(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), child: Column(children: [
+            ListRow(icon: Icons.menu_book_rounded, title: 'أدعية السفر', meta: 'دعاء الركوب والسفر ودخول البلدة والرجوع',
+              chevron: true, onTap: () => go(context, const TravelDuasScreen())),
+            Divider1(),
             ListRow(icon: Icons.apps_rounded, title: 'كل الميزات · ٥٩', meta: 'حقيبة، عملات، صلاة، طوارئ، تقسيم مصاريف وأكثر',
               chevron: true, onTap: () => go(context, const ToolsHub())),
             Divider1(),
